@@ -36,7 +36,10 @@
     #personal-notes article { display:flex; align-items:baseline; gap:.5rem; padding:.5rem 0; border-bottom:1px solid #c9d5ec; }
     #personal-notes article button:first-child { flex:1; min-width:0; text-align:left; overflow-wrap:anywhere; white-space:pre-wrap; }
     #personal-notes [role=status] { font-size:.9rem; }
-    .personal-note-pin { position:absolute; left: 21px; top:50%; transform:translateY(-50%); padding:0;
+    #code.has-personal-notes { --source-gutter: calc(5ch + 24px); }
+    #code.has-personal-notes.has-source-folds { --source-gutter: calc(5ch + 1.55rem + 24px); }
+    #code.has-personal-notes .num { padding-right:33px; }
+    .personal-note-pin { position:absolute; right:5px; top:50%; transform:translateY(-50%); padding:0;
       width:18px; height:18px; line-height:16px; border:1px solid transparent; border-radius:5px;
       background:#38486b; color:#e4edff; cursor:pointer; opacity:0; }
     .row:hover .personal-note-pin, .row.current .personal-note-pin, .personal-note-pin:focus-visible,
@@ -123,6 +126,7 @@
     const path = activeFile?.path;
     if (currentNote && currentNote.path !== path) closeCard();
     dragButton.hidden = !lineCounts.has(path) || (!published && path !== previewPath);
+    code.classList.toggle("has-personal-notes", !dragButton.hidden);
     if (dragButton.hidden) {
       stopDrag();
       closeCard();
