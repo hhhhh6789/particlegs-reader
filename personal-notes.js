@@ -224,6 +224,11 @@
   cardFind("[data-edit]").onclick = () => openEditor(currentNote, true, true);
   cardFind("[data-cancel]").onclick = () => editing ? openEditor(editing, true) : closeCard();
   card.addEventListener("keydown", event => { if (event.key === "Escape") closeCard(); });
+  body.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    editor.requestSubmit();
+  });
   editor.onsubmit = event => {
     event.preventDefault();
     const value = body.value.trim();
