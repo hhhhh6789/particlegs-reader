@@ -337,6 +337,15 @@ function renderProjectStatement(list, first, last, line, selected) {
     if (target) expressionSourceLink(item, ...target, "查看定义");
     return;
   }
+  if (audited?.bindingNote && !manual && !mixed && !structuredCalls.length && !cameraSelection) {
+    showExplanationSections(item, [["这行得到什么", section => {
+      for (const description of audited.bindingNote.split("\n")) {
+        appendInlineCode(add(section, "p"), description);
+      }
+    }]]);
+    if (selected) showInsideAuditedCall(item, audited, []);
+    return;
+  }
   if (kind === "context" || (kind && !manual)) {
     for (const paragraph of body.split("\n")) {
       appendInlineCode(add(item, "p", null, "statement-summary"), paragraph);
@@ -391,9 +400,8 @@ function renderProjectStatement(list, first, last, line, selected) {
   } else {
     const fallback = plainSourceNote(path, text.split("\n")[first - 1]);
     const explanation = headerNote || body || fallback;
-    const needsReview = !audited?.nodes.length && text.split("\n")[first - 1]?.trim();
-    if (!writtenStatement && (explanation || needsReview)) {
-      appendInlineCode(add(item, "p"), explanation || "这条语句的具体作用需要结合它引用的定义核对。");
+    if (!writtenStatement && explanation) {
+      appendInlineCode(add(item, "p"), explanation);
     }
   }
   if (!audited && !manual && !mixed && !structuredCalls.length && directCalls) {
