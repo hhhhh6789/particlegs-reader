@@ -1187,3 +1187,12 @@ aside { background: rgba(241, 246, 255, .52); }
 .reading .explanation-keyword code { font-weight: inherit; }
 .reading .explanation-line { display: block; }
 .reading .explanation-line + .explanation-line { margin-top: .16em; }
+
+.study-links{display:flex;align-items:center;gap:14px;padding:8px 18px;background:#f4f7ff;color:#3d5273;border-bottom:1px solid #c9dbef;font:14px/1.5 "Microsoft YaHei",sans-serif;flex:none}
+.study-links a,.study-links button{cursor:pointer;border:0;background:none;padding:3px;color:#2553b3;font:inherit;font-weight:600;text-decoration:none}
+.study-links span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.study-links :is(a,button):hover{text-decoration:underline}
+.study-links [hidden]{display:none}
+#code .row.study-line:not(.current):not(.selected){background:#384467}
+#code .row.study-line .num{box-shadow:inset 3px 0 #74d8ca}
+@media(max-width:750px){.study-links{gap:5px;padding:5px 8px;flex-wrap:wrap;font-size:12px}.study-links span{flex-basis:56%}.study-links button:last-of-type{overflow-wrap:anywhere}}
