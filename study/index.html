@@ -257,11 +257,49 @@ dialog .row{margin-block:9px}
 .jump small{margin-right:6px;font:14px var(--mono)}
 .jump.selected,.jump:hover,.term:hover{color:var(--blue)}
 .jump.selected{font-weight:650}
-.tabs{margin:18px 0 10px;border-bottom:1px solid var(--line);gap:20px}
-.tabs button{color:var(--muted);padding:6px 0}
-.tabs button[aria-pressed=true]{border-bottom:2px solid var(--blue);color:var(--blue)}
-.notes select{font:inherit;background:white;border:0;max-width:100%;color:var(--fg)}
-.notes textarea{font-size:16px;margin:10px 0}
+/* 学习笔记与源码旁的编辑区共用同一套排版 */
+.notes{min-width:0;container-type:inline-size}
+.notes .memoPlace,.notes .memoFoot,.notes .pairTitle{display:flex;align-items:center;gap:12px}
+.notes .memoPlace{margin:0 0 18px;padding:10px 12px;background:#f3f6fc;border-radius:5px}
+.notes .memoPlace select{min-width:0;flex:1;color:var(--fg);background:transparent;border:none;font:600 15px/1.6 var(--sans);text-overflow:ellipsis}
+.notes button{flex:none;font:14px/1.6 var(--sans)}
+.notes summary{font:600 18px/1.6 var(--serif);padding:16px 0}
+.notes details[open]>summary,.notes summary:after{color:var(--blue)}
+.notes summary small{font:13px/1.5 var(--sans)}
+.notes textarea{display:block;width:100%;font:16px/1.75 var(--sans);background:#fafbfd;color:var(--fg);padding:10px 13px;min-height:78px;height:106px;margin:0 0 18px;border:1px solid var(--line);border-radius:5px;resize:vertical}
+.notes textarea[hidden],.notes button[hidden]{display:none}
+.notes textarea::placeholder{color:#708099}
+.notes textarea:focus{outline:none;background:white;border-color:#6386f7;box-shadow:0 0 0 3px #1649e611}
+.notes .memoPair{padding-left:16px;border-left:2px solid #d7e4ff}
+.notes .memoPair:focus-within{border-left-color:var(--blue)}
+.notes .memoPair+.memoPair{margin-top:24px}
+.notes .pairTitle{margin-bottom:6px;line-height:1.6;font-size:14px}
+.notes .pairTitle button{font-size:13px}
+.notes .pairTitle .removePair,.notes .pairTitle .reveal{margin-left:auto;color:var(--muted)}
+.notes .pairTitle .removePair:hover{color:#a83c32}
+.notes .pairTitle .reveal:hover{color:var(--blue)}
+.notes .pairTitle .resolution{font-size:12px;color:#08746a;background:#e8f7f4;padding:1px 8px;border-radius:4px}
+.notes .pairTitle .pending{color:#87510a;background:#fff3dc}
+.notes .resolution:disabled{cursor:default}
+.notes textarea.question{height:78px;margin-bottom:12px}
+.notes textarea.answer{margin-bottom:0}
+.notes .addPair{margin:12px 0 16px;padding:3px 0}
+.notes .memoFoot{padding-top:16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.notes .memoFoot small{margin-right:auto}
+.notes button:hover{text-decoration:underline;text-underline-offset:3px}
+.notes button:disabled:hover{text-decoration:none}
+.reviewPair{padding-left:16px;border-left:2px solid #d7e4ff;margin:16px 0}
+.reviewPair b{color:var(--blue)}
+.reviewPair small{color:#87510a}
+#insert{font-size:14px;margin-top:12px}
+@container (max-width:390px){
+ .notes .memoFoot{gap:6px 18px}
+ .notes .memoFoot small{flex-basis:100%}
+ .notes summary{font-size:16px;gap:6px}
+ .notes summary small{font-size:12px}
+ .notes .memoPair{padding-left:10px}
+ .notes .memoPlace{padding:8px;gap:6px}
+}
 .written:after{content:"";background:var(--blue);width:6px;height:6px;border-radius:100%}
 .btn,.fmt button{padding:4px 8px;border:1px solid var(--line);border-radius:4px}
 .btn.primary{background:var(--blue);color:white;padding:6px 14px}
@@ -787,8 +825,8 @@ function moduleIndex(){
  const groups=lessons.slice(1).map(([k,title],i)=>`<section><h3><a href="#${k}" data-route>${num(i+1)}　${title}</a></h3>${studyParts(k).map((u,j)=>`<a href="#${partKey(k,u)}" data-route><span>${fmt(partKey(k,u))}</span>${u[1]}${marked(partKey(k,u))?' ·':''}</a>`).join('')}</section>`).join('');
  modal('模块总览',`<p>点选子模块后展开具体技术。带圆点的条目中已有笔记。</p><div class="catalog">${groups}</div>`,true)
 }
-const keys=lessons.map(x=>x[0]),fields=['我的理解','疑问','解答'],popup=$('#popup'),id=x=>keys.indexOf(x),num=i=>String(i).padStart(2,'0');
-let idx=0,tab=0,timer,storageOK=true;
+const keys=lessons.map(x=>x[0]),popup=$('#popup'),id=x=>keys.indexOf(x),num=i=>String(i).padStart(2,'0');
+let idx=0,timer,storageOK=true;
 const svg=(w,h,inner,cls='')=>`<svg class="${cls}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${inner}</svg>`;
 const blue='#1649e6',mint='#057b78',violet='#7254cf',pale='#a3b7df';
 const circle=(x,y,r=3,color=blue)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
@@ -915,13 +953,13 @@ const book=lessons.flatMap(([k,title],i)=>[[k,title],...(units[k]||[]).flatMap((
  return [[code,partTitle(k,i,u,j)],...u[6].map((t,r)=>[techKey(code,t),(r&&mergedSections[code]?'原 ':'')+encNumbers(k,i,u,j,r)+' '+t[0]])]
 })]);
 const headings=Object.fromEntries(book),validKeys=Object.keys(headings);
-let section='',nextTab=null;
+let section='',openMemo=false;
 const chapter=()=>keys[idx],scope=()=>section||chapter(),parts=()=>studyParts(chapter())||[];
 const parentKey=()=>pkey(scope());
 const activePart=()=>parts().find(u=>partKey(chapter(),u)===parentKey());
 const technique=()=>activePart()?.[6].find(t=>techKey(parentKey(),t)===section)|| (mergedSections[parentKey()]?activePart()[6][0]:undefined);
 const readingNote=()=>mergedSections[parentKey()]===section?section:$('.detail')?.dataset.view||scope();
-const hasNotes=k=>state.chapters[k].slice(0,3).some(Boolean);
+const hasNotes=k=>{const row=state.chapters[k];return !!(row.error||row.questions.length||row.knowledge)};
 function marked(k){if(k==="encoder/attention"&&marked("encoder/global"))return true;return validKeys.some(c=>(c===k||c.startsWith(k+'/'))&&hasNotes(c))}
 function updateMarks(){document.querySelectorAll('[data-marker]').forEach(el=>{el.textContent=marked(el.dataset.marker)?'有笔记':''})}
 const all=(q,r=document)=>Array.from(r.querySelectorAll(q)), byKey=k=>$('[data-location="'+k+'"]');
@@ -1808,25 +1846,49 @@ $('#ref').onchange=()=>{
 
 
 
-const storageKey="ParticleGS.study.v1:"+location.pathname;
+const oldStorageKey="ParticleGS.study.v1:"+location.pathname;
+const storageKey="ParticleGS.study.v2:"+location.pathname;
+const emptyPage=()=>({error:'',questions:[],knowledge:'',done:false});
+function oldPage(row){
+ if(!Array.isArray(row)||row.length!==4||!row.slice(0,3).every(x=>typeof x==='string')||typeof row[3]!=='boolean')throw Error('invalid');
+ const [knowledge,q,a,done]=row;
+ // 旧版每栏为一段自由文本。整段保留，不猜测换行或编号之间的对应关系。
+ return {error:'',questions:q||a?[{q,a,pending:!a.trim()}]:[],knowledge,done}
+}
 function parse(data){
- if(data?.format!=='ParticleGS-study-1'||!data.chapters||!keys.every(k=>Array.isArray(data.chapters[k])&&data.chapters[k].length===4&&data.chapters[k].slice(0,3).every(v=>typeof v==='string')&&typeof data.chapters[k][3]==='boolean'))throw Error('invalid');
+ const old=data?.format==='ParticleGS-study-1';
+ if((!old&&data?.format!=='ParticleGS-study-2')||!data.chapters||!keys.every(k=>Object.hasOwn(data.chapters,k)))throw Error('invalid');
  const chapters={};
  for(const k of validKeys){
   const row=data.chapters[k];
-  if(row===undefined && !keys.includes(k)){chapters[k]=['','','',false];continue}
-  if(!Array.isArray(row)||row.length!==4||typeof row[3]!=='boolean'||!row.slice(0,3).every(x=>typeof x==='string'))throw Error('invalid');
-  chapters[k]=row.slice()
+  if(row===undefined){chapters[k]=emptyPage();continue}
+  if(old){chapters[k]=oldPage(row);continue}
+  if(typeof row?.error!=='string'||typeof row.knowledge!=='string'||typeof row.done!=='boolean'||!Array.isArray(row.questions))throw Error('invalid');
+  const questions=row.questions.map(({q,a,pending})=>{
+   if(typeof q!=='string'||typeof a!=='string'||typeof pending!=='boolean')throw Error('invalid');
+   return {q,a,pending:pending||!a.trim()}
+  }).filter(pair=>pair.q||pair.a);
+  chapters[k]={error:row.error,questions,knowledge:row.knowledge,done:row.done}
  }
- return {format:data.format,chapters,checks:freshChecks(data.checks)}
+ return {format:'ParticleGS-study-2',chapters,checks:freshChecks(data.checks)}
 }
 const seed=JSON.parse($('#seed').textContent);
-let state=seed.format?parse(seed):{format:"ParticleGS-study-1",checks:freshChecks(),chapters:Object.fromEntries(validKeys.map(k=>[k,['','','',false]]))};
-try{let s=localStorage.getItem(storageKey);if(s)state=parse(JSON.parse(s))}catch{storageOK=false}
-const note=()=>state.chapters[scope()];
+let state=seed.format?parse(seed):{format:'ParticleGS-study-2',checks:freshChecks(),chapters:Object.fromEntries(validKeys.map(k=>[k,emptyPage()]))};
+// 原存储只读。新记录只在编辑或明确导入时写入，旧版页面仍可读原记录。
+let savedStudy=null,legacyStudy=null;
+try{
+ savedStudy=localStorage.getItem(storageKey);
+ if(savedStudy===null)legacyStudy=localStorage.getItem(oldStorageKey);
+ const stored=savedStudy??legacyStudy;
+ if(stored!==null)state=parse(JSON.parse(stored))
+}catch{storageOK=false}
+function checkStudy(){
+ if(!storageOK||localStorage.getItem(storageKey)!==savedStudy||
+    (savedStudy===null&&localStorage.getItem(oldStorageKey)!==legacyStudy))throw Error('学习记录有变化或存储不可用，请先导出并刷新页面。')
+}
 function say(text){clearTimeout(timer);$('#message').textContent=text;timer=setTimeout(()=>$('#message').textContent='',3800)}
 function save(){
- try{if(!storageOK)throw Error();localStorage.setItem(storageKey,JSON.stringify(state))}catch{storageOK=false}
+ try{checkStudy();const next=JSON.stringify(state);localStorage.setItem(storageKey,next);savedStudy=next}catch{storageOK=false}
  document.querySelectorAll('.save').forEach(x=>x.textContent=storageOK?'已保存到本机':'未能本地保存，请导出备份');
 }
 function modal(title,body,wide=false){
@@ -1840,17 +1902,23 @@ function openSource(c){
  modal(paths[c[0]]+' · 第 '+start+'–'+end+' 行',`<div class="together"><div><h3>${headings[mergedSections[parentKey()]?parentKey():scope()]} · 源码节选</h3><pre>${lines.join('\n')}</pre></div><div><h3>我的笔记</h3><div class="notes sheet"></div><button id="insert" class="ink">插入文件名和行号</button></div></div><div class="row" style="margin-top:12px"><small>ParticleGS · 4491419</small><a class="ink" href="${esc(linkCode(c))}" data-full="${c}">查看完整源码 →</a></div>`,true)
  notes($('#popup .notes'));
  $('#insert').onclick=()=>{
- const t=$('#popup textarea');
+ const panel=$('#popup .notes');
+ const visible=el=>el&&panel.contains(el)&&el.closest('details').open&&!el.hidden;
+ let t=visible(panel.lastBox)?panel.lastBox:Array.from(panel.querySelectorAll('textarea')).find(visible);
+ if(!t){t=panel.querySelector('[data-part=knowledge] textarea');t.closest('details').open=true}
  t.setRangeText((t.selectionStart&&t.value[t.selectionStart-1]!=='\n'?'\n':'')+paths[c[0]]+' · 第 '+start+'–'+end+' 行\n',t.selectionStart,t.selectionStart,'end');
  t.focus();t.dispatchEvent(new Event('input'))
  }
 }
 function allNotes(){
  const items=book.map(([k,t])=>{
- let entry=fields.map((f,j)=>state.chapters[k][j]?`<p><b>${f}</b><br>${esc(state.chapters[k][j])}</p>`:'').join('');
- return entry?`<div class="entry"><a href="#${k}" data-go>${t} ↗</a>${entry}</div>`:''
+  const {error,questions,knowledge}=state.chapters[k];
+  const block=(title,value)=>value?`<p><b>${title}</b><br>${esc(value)}</p>`:'';
+  const qa=questions.map(({q,a,pending},i)=>`<div class="reviewPair"><p><b>疑问 ${num(i+1)}</b>${pending?'　<small>待解决</small>':''}<br>${esc(q)||'（未填写问题）'}</p>${block('解答',a)}</div>`).join('');
+  const entry=block('我的错误',error)+qa+block('核心知识',knowledge);
+  return entry?`<div class="entry"><a href="#${k}" data-go>${t} ↗</a>${entry}</div>`:''
  }).join('');
- modal('全部笔记',items||'<p>在任一模块写下理解、疑问或解答，这里会按章节汇总。</p>',true)
+ modal('全部笔记',items||'<p>写下的错误、问答和核心知识会按章节汇总在这里。</p>',true)
 }
 function download(text,type,file){
  let link=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type}));link.href=url;link.download=file;link.click();setTimeout(()=>URL.revokeObjectURL(url),10000)
@@ -1881,9 +1949,17 @@ function previewBackup(data){
  for(const k of keys.slice(1))merged.checks[k]=merged.checks[k].map((x,i)=>x||incoming.checks[k][i]);
  for(const k of validKeys){
  const a=merged.chapters[k],b=incoming.chapters[k];
- for(let j=0;j<3;j++){
- const v=combine(a[j],b[j]);if(a[j]&&v!==a[j])differences++;a[j]=v
- }a[3]=a[3]||b[3]
+ for(const field of ['error','knowledge']){
+  const v=combine(a[field],b[field]);if(a[field]&&v!==a[field])differences++;a[field]=v
+ }
+ // 同一问题的不同答案分别保留，不把不同来源的问答拼接成一条。
+ for(const pair of b.questions){
+  const match=a.questions.find(p=>p.q===pair.q&&p.a===pair.a);
+  if(match){match.pending=match.pending||pair.pending;continue}
+  if(pair.q&&a.questions.some(p=>p.q===pair.q))differences++;
+  a.questions.push(pair)
+ }
+ a.done=a.done||b.done
  }}
  const id=n=>n.path+'#'+n.start;
  const map=new Map(existing.map(n=>[id(n),n]));
@@ -1901,13 +1977,12 @@ function previewBackup(data){
  $('#merge').onclick=()=>{
  try{
  if(!storageOK||before!==localStorage.getItem(annKey))throw Error('记录有变化或存储不可用，请重新检查后再导入。');
- const oldStudy=localStorage.getItem(storageKey);
- if(oldStudy&&JSON.stringify(parse(JSON.parse(oldStudy)))!==JSON.stringify(parse(state)))throw Error('学习记录已变化，请先刷新页面。');
+ checkStudy();const oldStudy=savedStudy;
  const newNotes=JSON.stringify({version:1,notes:[...map.values()]});
- localStorage.setItem(storageKey,JSON.stringify(merged));
+ const next=JSON.stringify(merged);localStorage.setItem(storageKey,next);
  try{if(annotations.length)localStorage.setItem(annKey,newNotes)}
  catch(e){if(oldStudy===null)localStorage.removeItem(storageKey);else localStorage.setItem(storageKey,oldStudy);throw e}
- state=merged;popup.close();render();say('笔记、进度与批注已合并')
+ savedStudy=next; state=merged;popup.close();render();say('笔记、进度与批注已合并')
  }catch(e){msg.textContent='未合并。'+e.message}
  }
 }
@@ -1924,7 +1999,7 @@ function combinedBackup(suffix){
  const preview=JSON.parse(localStorage.getItem('ParticleGS.reading-preview.1.1.v1')||'null');
  if(Array.isArray(preview)&&preview.length===3&&preview.some(r=>r.some(Boolean))){
  const button=document.createElement('button');button.className='btn outline';button.textContent='合并本机 1.1 预览笔记';
- button.onclick=()=>{const extra=parse(state);units.data[0][6].forEach((t,i)=>extra.chapters['data/format/'+t[3]]=[...preview[i],false]);previewBackup(extra)};
+ button.onclick=()=>{const extra=parse(state);units.data[0][6].forEach((t,i)=>extra.chapters['data/format/'+t[3]]=oldPage([...preview[i],false]));previewBackup(extra)};
  msg.before(button)
  }
  }catch{}
@@ -1935,7 +2010,7 @@ function backup(){
  <button class="btn primary" id="bundle">导出全部学习记录 JSON</button><p>包含算法笔记、学习进度和当前浏览器中的源码批注。以下两种单独导出只包含学习页记录。</p><button class="btn outline" id="snapshot">${icon('backup')}导出含笔记的 HTML</button>
  <p>双击副本即可继续学习，包含源码节选和个人记录。完整阅读器、论文和许可页仍需原目录。分享前请检查私人内容。</p>
  <div class="ref"><button class="btn outline" id="json">仅导出学习页 JSON</button><button class="btn outline" id="load">导入 JSON</button><input hidden id="file" type="file" accept=".json,application/json"></div>
- <p>导入会补齐空白项。遇到不同内容时保留两份文字，已学完的标记取并集。</p><div id="feedback" role="status"></div>`);
+ <p>支持旧版备份。「我的理解」归入核心知识，疑问和解答按原文成组保留。不同的解答分别保留，学习进度合并。</p><div id="feedback" role="status"></div>`);
  const suffix=()=>new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
  combinedBackup(suffix);$('#json').onclick=()=>download(JSON.stringify(state,null,2),'application/json','ParticleGS_学习记录_'+suffix()+'.json');
  $('#snapshot').onclick=()=>{
@@ -2672,7 +2747,7 @@ function panorama(){
 }
 
 let lastPool=1,channel=0,step=0,poolMode=false;
-const studyRoot=()=>$('#study'),progress=()=>keys.slice(1).filter(k=>state.chapters[k][3]).length+' / 9 已学完';
+const studyRoot=()=>$('#study'),progress=()=>keys.slice(1).filter(k=>state.chapters[k].done).length+' / 9 已学完';
 function groupView(u,k){
  if(poolMode)return poolHero;
  const attention=k==='encoder/attention', names=attention?u[11].concat(['动态场映射','展平初态']):u[11];
@@ -2872,19 +2947,19 @@ function updateHeading(){
 function updateProgress(){
  if(!idx)return;
  tally();
- $('#complete').textContent=state.chapters[chapter()][3]?'✓ 已学完 · 撤销':'标记本章学完'
+ $('#complete').textContent=state.chapters[chapter()].done?'✓ 已学完 · 撤销':'标记本章学完'
 }
 function render(){
  const hash=location.hash.slice(1),key=validKeys.includes(hash)?hash:'overview';
  idx=id(key.split('/')[0]);section=key.includes('/')?key:'';
  $('main').innerHTML=idx?panorama():home();updateHeading();
  if(pin&&pin.split('/')[0]!==chapter())pin='';if(idx){present(key);updateProgress();updateHeading()}
- if(nextTab!==null){tab=nextTab;nextTab=null;launchNotes(scope())}
+ if(openMemo){openMemo=false;launchNotes(scope())}
  if(section)studyRoot().scrollIntoView({block:'start'});else scrollTo(0,0);
  meter()
 }
 function menuList(){
- const chapters=lessons.map(([c,title],i)=>`<a data-route class="jump ${c===chapter()?'selected':''}" href="#${c}"><small>${num(i)}</small> ${title} ${state.chapters[c][3]?'✓':marked(c)?'·':''}</a>`).join('');
+ const chapters=lessons.map(([c,title],i)=>`<a data-route class="jump ${c===chapter()?'selected':''}" href="#${c}"><small>${num(i)}</small> ${title} ${state.chapters[c].done?'✓':marked(c)?'·':''}</a>`).join('');
  const partNav=parts().map(u=>`<a data-route class="jump ${partKey(chapter(),u)===parentKey()?'selected':''}" href="#${partKey(chapter(),u)}">${headings[partKey(chapter(),u)]}</a>`).join('');
  modal('目录',`<div class="directory"><div><h3>全部章节</h3>${chapters}</div><div>${partNav?'<h3>本章子模块</h3>'+partNav:''}<h3 class="${partNav?'toolsHeading':''}">阅读工具与进度</h3><p>${progress()}</p><button data-catalog>所有子模块</button><br><button data-font>正文字号　${prefs.size||16} px</button><a class="jump" target="_blank" href="${paper}">论文原文 ↗</a><button data-full>源码阅读器 ↗</button></div></div><div class="row"><button data-all>全部笔记</button><button data-backup>导入与导出</button></div>`)
 }
@@ -2896,16 +2971,90 @@ function launchNotes(k=pin||readingNote()){
 function notes(panel,k){
  if(!panel)return;
  k=k||panel.dataset.key||readingNote();panel.dataset.key=k;
- const row=state.chapters[k],path=k.split('/');
+ const row=state.chapters[k];
  const options=[...new Set([k,scope(),$('.detail')?.dataset.view,mergedSections[parentKey()],parentKey(),chapter(),...(parentKey()==='encoder/attention'?['encoder/global']:[])])].filter(v=>validKeys.includes(v));
- panel.innerHTML=`<div class="row"><select aria-label="笔记位置">${options.map(x=>`<option value="${x}">${headings[x]}${hasNotes(x)?' · 有笔记':''}</option>`).join('')}</select><button data-pin>${pin?'跟随阅读':'固定小节'}</button></div><div class="tabs">${fields.map((v,i)=>`<button data-tab="${i}" aria-pressed="${i===tab}">${v}${row[i]?' ·':''}</button>`).join('')}</div>
- <textarea aria-label="${fields[tab]}" placeholder="${esc(tab===0?hint(k):tab===1?'记录疑问和对应行号':'写下理解或解法')}"></textarea>
- <div class="row"><small class="save">${storageOK?'本机自动保存':'本机保存不可用，请导出'}</small><button data-all>全部笔记</button><button data-backup>导入与导出</button></div>`;
- const find=q=>panel.querySelector(q),ta=find('textarea');ta.value=row[tab];
- ta.oninput=()=>{row[tab]=ta.value;save();updateHeading();find('[aria-pressed=true]').textContent=fields[tab]+(ta.value?' ·':'')};
+ const drafts=[];
+ panel.innerHTML=`<div class="memoPlace"><select aria-label="笔记位置">${options.map(x=>`<option value="${x}">${headings[x]}${hasNotes(x)?' · 有笔记':''}</option>`).join('')}</select><button data-pin>${pin?'跟随阅读':'固定小节'}</button></div>
+ <details data-part="error" ${row.error?'open':''}><summary>我的错误<small></small></summary>
+ <textarea aria-label="我的错误" placeholder="当时怎么想的？后来发现哪里需要纠正？"></textarea></details>
+ <details data-part="questions" ${row.questions.length||!hasNotes(k)?'open':''}><summary>我的困惑与解答<small></small></summary>
+ <div class="pairs"></div><button class="addPair">＋ 添加疑问</button></details>
+ <details data-part="knowledge" ${row.knowledge?'open':''}><summary>核心知识<small></small></summary>
+ <textarea aria-label="核心知识" placeholder="${esc(hint(k))}"></textarea></details>
+ <div class="memoFoot"><small class="save" role="status">${storageOK?'本机自动保存':'本机存储不可用，请检查并导出'}</small><button data-all>全部笔记</button><button data-backup>导入与导出</button></div>`;
+ const find=q=>panel.querySelector(q),list=find('.pairs');
+ function refresh(){
+  for(const field of ['error','knowledge'])find('[data-part='+field+'] small').textContent=row[field]?'已记录':'';
+  const count=row.questions.filter(p=>p.pending).length;
+  find('[data-part=questions] small').textContent=row.questions.length?row.questions.length+' 条'+(count?' · '+count+' 条待解决':''):'';
+  find('select').selectedOptions[0].textContent=headings[k]+(hasNotes(k)?' · 有笔记':'')
+ }
+ function changed(){
+  row.questions=drafts.filter(p=>p.q||p.a);
+  save();refresh();updateHeading();updateMarks()
+ }
+ function bind(box,value,handler){
+  box.value=value;
+  box.onfocus=()=>{panel.lastBox=box};
+  box.oninput=()=>{handler(box.value);changed()}
+ }
+ for(const field of ['error','knowledge'])bind(find('[data-part='+field+'] textarea'),row[field],value=>row[field]=value);
+ function numberPairs(){
+  Array.from(list.children).forEach((item,i)=>{
+   item.querySelector('.qIndex').textContent='疑问 '+num(i+1);
+   item.querySelector('.question').setAttribute('aria-label','疑问 '+num(i+1));
+   item.querySelector('.answer').setAttribute('aria-label','解答 '+num(i+1));
+   item.querySelector('.removePair').setAttribute('aria-label','删除问答 '+num(i+1))
+  })
+ }
+ function appendPair(pair={q:'',a:'',pending:true}){
+  drafts.push(pair);
+  const item=document.createElement('div');
+  item.className='memoPair';list.append(item);
+  item.innerHTML=`<div class="pairTitle"><b class="qIndex"></b><button class="resolution"></button><button class="removePair">删除</button></div>
+  <textarea class="question" placeholder="写下具体的疑问"></textarea>
+  <div class="pairTitle"><b>解答</b><button class="reveal">隐藏解答</button></div>
+  <textarea class="answer" placeholder="可以先留空，弄懂后再补充"></textarea>`;
+  const get=q=>item.querySelector(q),q=get('.question'),a=get('.answer'),status=get('.resolution'),toggle=get('.reveal');
+  function update(){
+   status.textContent=pair.pending?'待解决':'已解答';
+   status.disabled=!pair.a.trim();
+   status.title=status.disabled?'填写解答后可切换状态':pair.pending?'标为已解答':'标为待解决';
+   status.classList.toggle('pending',pair.pending);
+   toggle.hidden=!pair.a;
+  }
+  bind(q,pair.q,v=>{pair.q=v;update()});
+  bind(a,pair.a,v=>{
+   if(!v.trim())pair.pending=true;
+   else if(!pair.a.trim())pair.pending=false;
+   pair.a=v;update()
+  });
+  status.onclick=()=>{pair.pending=!pair.pending;update();changed()};
+  toggle.onclick=()=>{
+   a.hidden=!a.hidden;
+   toggle.textContent=a.hidden?'显示解答':'隐藏解答';
+   toggle.setAttribute('aria-expanded',String(!a.hidden))
+  };
+  get('.removePair').onclick=()=>{
+   const filled=pair.q||pair.a;
+   if(filled&&!confirm('删除这条疑问及其解答？'))return;
+   drafts.splice(drafts.indexOf(pair),1);
+   item.remove();numberPairs();if(filled)changed();
+   find('.addPair').focus({preventScroll:true})
+  };
+  update();return q
+ }
+ row.questions.forEach(appendPair);
+ if(!row.questions.length)appendPair();
+ numberPairs();refresh();
+ find('.addPair').onclick=()=>{
+  const empty=list.children[drafts.findIndex(p=>!p.q&&!p.a)];
+  const box=empty?empty.querySelector('.question'):appendPair();
+  numberPairs();box.focus({preventScroll:true});box.closest('.memoPair').scrollIntoView({block:'nearest'})
+ };
  find('select').onchange=e=>{if(pin)pin=e.target.value;notes(panel,e.target.value)};
- find('[data-pin]').onclick=()=>{pin=pin?'':k;notes(panel,pin||scope())};
- all('[data-tab]',panel).forEach((el,i)=>el.onclick=()=>{tab=i;notes(panel,k);find('textarea').focus()})
+ find('[data-pin]').onclick=()=>{pin=pin?'':k;notes(panel,pin||readingNote())};
+ panel.lastBox=null;
 }
 function boot(){
  $('#menu').onclick=$('.trail').onclick=menuList;
@@ -2953,13 +3102,13 @@ function boot(){
  if('all' in d)allNotes();
  if('backup' in d)backup();
  if('font' in d){prefs.size=({16:18,18:20,20:22,22:16})[prefs.size||16]||16;writePrefs();fontSize();b.textContent='正文字号　'+prefs.size+' px'}
- if(b.id==='complete'){state.chapters[chapter()][3]=!state.chapters[chapter()][3];save();updateProgress()}
+ if(b.id==='complete'){state.chapters[chapter()].done=!state.chapters[chapter()].done;save();updateProgress()}
  if(b.matches('.viz,.zoomCaption')){
  $('#light h2').textContent=$('#name').textContent;$('#large').innerHTML=$('#drawing').innerHTML;$('#light p').textContent=$('#hint').textContent;$('#light').showModal()
  }
  if('go' in d||'route' in d){
  e.preventDefault();popup.close();
- if('go' in d){pin='';nextTab=Math.max(0,state.chapters[b.hash.slice(1)].slice(0,3).findIndex(Boolean))}
+ if('go' in d){pin='';openMemo=true}
  if(location.hash===b.hash)setTimeout(render,20);else location.hash=b.hash
  }
  });
