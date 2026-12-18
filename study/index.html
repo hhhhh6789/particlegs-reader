@@ -2149,7 +2149,31 @@ function boot(){
  $('#codeOpen').onclick=()=>{if(!$('#source'))return readFull();$('#source').open=true;$('#source').scrollIntoView({block:'start'})};
  $('#memoOpen').onclick=()=>launchNotes();
  $('#light button').onclick=()=>$('#light').close();
- for(const d of all('dialog:not(#fullReader)'))d.addEventListener('click',e=>{if(e.target===d&&!d.matches(':focus-within'))d.close()});
+ // 仅在弹窗外按下并在外面点击时关闭，避免拖选文字或点击内边距时误关。
+ for(const d of [$('#light'),popup]){
+  let pressedOutside=false;
+  function outside(e){
+   if(e.target!==d)return false;
+   const r=d.getBoundingClientRect();
+   return e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom
+  }
+  d.addEventListener('pointerdown',e=>{pressedOutside=e.isPrimary&&e.button===0&&outside(e)},true);
+  d.addEventListener('pointercancel',()=>{pressedOutside=false});
+  d.addEventListener('close',()=>{pressedOutside=false});
+  d.addEventListener('click',e=>{
+   const dismiss=pressedOutside&&outside(e);
+   pressedOutside=false;
+   if(!dismiss)return;
+   if(d===popup){
+    if(!d.querySelector('.notes'))return;
+    if(!storageOK){
+     d.querySelector('.save').textContent='未能本地保存，请先导出备份';
+     return
+    }
+   }
+   d.close()
+  })
+ }
  popup.onclose=()=>popup.replaceChildren();
  document.addEventListener('click',e=>{
  const b=e.target.closest('button,a');if(!b)return;
