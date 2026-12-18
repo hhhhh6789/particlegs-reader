@@ -1,6 +1,8 @@
 # ParticleGS 源码阅读器
 
-**在线阅读器** · [https://hhhhh6789.github.io/particlegs-reader/](https://hhhhh6789.github.io/particlegs-reader/)
+**[算法学习笔记](https://hhhhh6789.github.io/particlegs-reader/study/)**　·　**[交互源码阅读器](https://hhhhh6789.github.io/particlegs-reader/)**
+
+打开算法学习笔记可查看九个模块之间的关系，或从[第 01 章「数据与相机」](https://hhhhh6789.github.io/particlegs-reader/study/#data)开始，结合图示和对应源码逐节阅读。
 
 用于非商业学习和研究的中文交互阅读器，内含源码浏览、代码讲解、术语悬停及可点击的 SVG 图示。论文作者、官方仓库、源码提交和许可证见[源码署名与许可](credits.html)。
 
